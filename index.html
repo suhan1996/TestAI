@@ -3,8 +3,585 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TestAI</title>
+  <title>Personality Test | TestAI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --agree: #33a474;
+      --agree-light: #d4ede4;
+      --disagree: #88619a;
+      --disagree-light: #e8dff0;
+      --text: #343c4b;
+      --text-muted: #8b95a8;
+      --dark: #0f1218;
+      --dark-card: #1a1f2b;
+      --white: #ffffff;
+      --shadow: 0 8px 32px rgba(52, 60, 75, 0.12);
+      --radius: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Nunito", system-ui, sans-serif;
+      color: var(--text);
+      background: var(--white);
+      line-height: 1.5;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .logo {
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.02em;
+    }
+
+    .logo span { color: var(--agree); }
+
+    .nav { display: flex; gap: 1.5rem; font-weight: 600; font-size: 0.95rem; }
+    .nav a:hover { color: var(--agree); }
+
+    .hero {
+      text-align: center;
+      padding: 2rem 1.5rem 3rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3rem);
+      font-weight: 800;
+      margin: 0 0 0.35rem;
+      letter-spacing: -0.03em;
+    }
+
+    .hero .subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.25rem;
+      text-align: left;
+    }
+
+    .step-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem 1.25rem 1.5rem;
+      border-top: 4px solid var(--accent, var(--agree));
+      position: relative;
+    }
+
+    .step-card.blue { --accent: #4298b4; }
+    .step-card.green { --accent: var(--agree); }
+    .step-card.purple { --accent: var(--disagree); }
+
+    .step-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, white);
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+      margin-bottom: 0.6rem;
+    }
+
+    .step-card h3 {
+      margin: 0 0 0.4rem;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .step-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .step-icon {
+      position: absolute;
+      right: 1rem;
+      bottom: 1rem;
+      width: 56px;
+      height: 56px;
+      opacity: 0.85;
+    }
+
+    .divider-wrap {
+      position: relative;
+      height: 80px;
+      margin-top: -1px;
+      overflow: hidden;
+    }
+
+    .divider-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--dark);
+      clip-path: polygon(0 100%, 100% 0, 100% 100%);
+    }
+
+    .test-section {
+      background: var(--dark);
+      color: #c5cdd9;
+      padding: 0 1.5rem 4rem;
+      min-height: 50vh;
+    }
+
+    .test-inner {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      margin-bottom: 2rem;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--agree), #4298b4);
+      border-radius: 2px;
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    .question-block {
+      padding: 1.75rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .question-block.hidden {
+      display: none;
+    }
+
+    .question-text {
+      text-align: center;
+      font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+      font-weight: 600;
+      color: #e8ecf2;
+      margin: 0 0 1.5rem;
+      padding: 0 0.5rem;
+    }
+
+    .scale {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.35rem, 2vw, 0.75rem);
+      flex-wrap: nowrap;
+    }
+
+    .scale-label {
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-width: 4.5rem;
+    }
+
+    .scale-label.agree { color: var(--agree); text-align: right; }
+    .scale-label.disagree { color: var(--disagree); text-align: left; }
+
+    .scale-options {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.25rem, 1.5vw, 0.55rem);
+    }
+
+    .scale-btn {
+      appearance: none;
+      border: 2px solid;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+    }
+
+    .scale-btn:hover { transform: scale(1.12); }
+    .scale-btn:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 3px;
+    }
+
+    .scale-btn.agree-side { border-color: var(--agree); color: var(--agree); }
+    .scale-btn.disagree-side { border-color: var(--disagree); color: var(--disagree); }
+    .scale-btn.neutral-side { border-color: #6b7589; color: #6b7589; }
+
+    .scale-btn.selected.agree-side {
+      background: var(--agree);
+      border-color: var(--agree);
+      color: #fff;
+      box-shadow: 0 0 0 4px rgba(51, 164, 116, 0.25);
+    }
+
+    .scale-btn.selected.disagree-side {
+      background: var(--disagree);
+      border-color: var(--disagree);
+      color: #fff;
+      box-shadow: 0 0 0 4px rgba(136, 97, 154, 0.25);
+    }
+
+    .scale-btn.selected.neutral-side {
+      background: #6b7589;
+      border-color: #6b7589;
+      color: #fff;
+    }
+
+    .scale-btn.size-3 { width: 52px; height: 52px; }
+    .scale-btn.size-2 { width: 42px; height: 42px; }
+    .scale-btn.size-1 { width: 34px; height: 34px; }
+    .scale-btn.size-0 { width: 28px; height: 28px; }
+
+    .scale-btn svg {
+      width: 55%;
+      height: 55%;
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .scale-btn.selected svg { opacity: 1; }
+
+    .actions {
+      text-align: center;
+      margin-top: 2.5rem;
+    }
+
+    .btn-next {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0.85rem 2.5rem;
+      border: none;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--agree), #4298b4);
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s, opacity 0.15s;
+      box-shadow: 0 4px 20px rgba(51, 164, 116, 0.35);
+    }
+
+    .btn-next:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 28px rgba(51, 164, 116, 0.45);
+    }
+
+    .btn-next:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-back {
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.65rem 1.25rem;
+      margin-right: 0.75rem;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      background: transparent;
+      color: #c5cdd9;
+      cursor: pointer;
+    }
+
+    .btn-back:hover { border-color: rgba(255, 255, 255, 0.4); }
+
+    .results {
+      display: none;
+      text-align: center;
+      padding: 4rem 1.5rem;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .results.visible { display: block; }
+
+    .results h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #e8ecf2;
+      margin: 0 0 0.75rem;
+    }
+
+    .results p {
+      color: var(--text-muted);
+      margin: 0 0 1.5rem;
+    }
+
+    .btn-restart {
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      padding: 0.75rem 2rem;
+      border: 2px solid var(--agree);
+      border-radius: 999px;
+      background: transparent;
+      color: var(--agree);
+      cursor: pointer;
+    }
+
+    .btn-restart:hover { background: rgba(51, 164, 116, 0.12); }
+
+    .page-indicator {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #6b7589;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 640px) {
+      .nav { display: none; }
+      .scale-label { font-size: 0.7rem; min-width: 3.2rem; }
+      .scale-btn.size-3 { width: 44px; height: 44px; }
+      .scale-btn.size-2 { width: 36px; height: 36px; }
+      .scale-btn.size-1 { width: 30px; height: 30px; }
+      .scale-btn.size-0 { width: 24px; height: 24px; }
+    }
+  </style>
 </head>
 <body>
+  <header class="header">
+    <a href="#" class="logo">Test<span>AI</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#">Personality Test</a>
+      <a href="#">About</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="hero">
+    <h1>Free Personality Test</h1>
+    <p class="subtitle">Sample questionnaire — placeholder questions only</p>
+    <div class="steps">
+      <article class="step-card blue">
+        <span class="step-badge">Step 1</span>
+        <h3>Complete the test</h3>
+        <p>Answer each statement using the agree–disagree scale.</p>
+        <svg class="step-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="12" width="48" height="36" rx="4" fill="#e8f4f8" stroke="#4298b4" stroke-width="2"/><path d="M16 24h32M16 32h24" stroke="#4298b4" stroke-width="2" stroke-linecap="round"/></svg>
+      </article>
+      <article class="step-card green">
+        <span class="step-badge">Step 2</span>
+        <h3>View your results</h3>
+        <p>See a summary when you finish all questions.</p>
+        <svg class="step-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M12 16h40v36H12z" fill="#d4ede4" stroke="#33a474" stroke-width="2"/><path d="M20 28h24M20 36h16" stroke="#33a474" stroke-width="2" stroke-linecap="round"/></svg>
+      </article>
+      <article class="step-card purple">
+        <span class="step-badge">Step 3</span>
+        <h3>Learn more</h3>
+        <p>Explore what your answers might mean.</p>
+        <svg class="step-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8L44 28H52L36 48l4-16H28l4 16L12 28h8z" fill="#e8dff0" stroke="#88619a" stroke-width="2" stroke-linejoin="round"/></svg>
+      </article>
+    </div>
+  </section>
+
+  <div class="divider-wrap" aria-hidden="true"></div>
+
+  <section class="test-section" id="test">
+    <div class="test-inner">
+      <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <p class="page-indicator" id="pageIndicator">Page 1 of 2</p>
+      <div id="questionsContainer"></div>
+      <div class="actions" id="actions">
+        <button type="button" class="btn-back" id="btnBack" hidden>Back</button>
+        <button type="button" class="btn-next" id="btnNext" disabled>Next questions</button>
+      </div>
+      <div class="results" id="results">
+        <h2>All done!</h2>
+        <p>You completed all placeholder questions. Replace them with real items when you are ready.</p>
+        <button type="button" class="btn-restart" id="btnRestart">Take again</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const QUESTIONS_PER_PAGE = 6;
+    const TOTAL_QUESTIONS = 12;
+
+    const SCALE = [
+      { value: -3, label: "Strongly agree", side: "agree", size: "size-3" },
+      { value: -2, label: "Moderately agree", side: "agree", size: "size-2" },
+      { value: -1, label: "Agree", side: "agree", size: "size-1" },
+      { value: 0, label: "Not sure", side: "neutral", size: "size-0" },
+      { value: 1, label: "Disagree", side: "disagree", size: "size-1" },
+      { value: 2, label: "Moderately disagree", side: "disagree", size: "size-2" },
+      { value: 3, label: "Strongly disagree", side: "disagree", size: "size-3" },
+    ];
+
+    const checkIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5L19 7"/></svg>';
+
+    const questions = Array.from({ length: TOTAL_QUESTIONS }, (_, i) => ({
+      id: i + 1,
+      text: `Question ${i + 1}`,
+    }));
+
+    let currentPage = 0;
+    const answers = {};
+    const totalPages = Math.ceil(TOTAL_QUESTIONS / QUESTIONS_PER_PAGE);
+
+    const container = document.getElementById("questionsContainer");
+    const progressFill = document.getElementById("progressFill");
+    const progressBar = document.getElementById("progressBar");
+    const pageIndicator = document.getElementById("pageIndicator");
+    const btnNext = document.getElementById("btnNext");
+    const btnBack = document.getElementById("btnBack");
+    const btnRestart = document.getElementById("btnRestart");
+    const resultsEl = document.getElementById("results");
+    const actionsEl = document.getElementById("actions");
+
+    function sideClass(side) {
+      if (side === "agree") return "agree-side";
+      if (side === "disagree") return "disagree-side";
+      return "neutral-side";
+    }
+
+    function renderQuestions() {
+      container.innerHTML = "";
+      const start = currentPage * QUESTIONS_PER_PAGE;
+      const slice = questions.slice(start, start + QUESTIONS_PER_PAGE);
+
+      slice.forEach((q) => {
+        const block = document.createElement("div");
+        block.className = "question-block";
+        block.dataset.questionId = q.id;
+
+        const optionsHtml = SCALE.map((opt) => `
+          <button type="button"
+            class="scale-btn ${opt.size} ${sideClass(opt.side)}${answers[q.id] === opt.value ? " selected" : ""}"
+            data-value="${opt.value}"
+            aria-label="${opt.label}"
+            title="${opt.label}">
+            ${checkIcon}
+          </button>
+        `).join("");
+
+        block.innerHTML = `
+          <p class="question-text">${q.text}</p>
+          <div class="scale" role="group" aria-label="${q.text}">
+            <span class="scale-label agree">Agree</span>
+            <div class="scale-options">${optionsHtml}</div>
+            <span class="scale-label disagree">Disagree</span>
+          </div>
+        `;
+
+        block.querySelectorAll(".scale-btn").forEach((btn) => {
+          btn.addEventListener("click", () => selectAnswer(q.id, Number(btn.dataset.value), block));
+        });
+
+        container.appendChild(block);
+      });
+
+      updateUI();
+    }
+
+    function selectAnswer(questionId, value, block) {
+      answers[questionId] = value;
+      block.querySelectorAll(".scale-btn").forEach((btn) => {
+        const v = Number(btn.dataset.value);
+        btn.classList.toggle("selected", v === value);
+      });
+      updateUI();
+    }
+
+    function pageQuestionIds() {
+      const start = currentPage * QUESTIONS_PER_PAGE;
+      return questions.slice(start, start + QUESTIONS_PER_PAGE).map((q) => q.id);
+    }
+
+    function isPageComplete() {
+      return pageQuestionIds().every((id) => answers[id] !== undefined);
+    }
+
+    function answeredCount() {
+      return Object.keys(answers).length;
+    }
+
+    function updateUI() {
+      const pct = Math.round((answeredCount() / TOTAL_QUESTIONS) * 100);
+      progressFill.style.width = pct + "%";
+      progressBar.setAttribute("aria-valuenow", String(pct));
+      pageIndicator.textContent = `Page ${currentPage + 1} of ${totalPages}`;
+      btnNext.disabled = !isPageComplete();
+      btnNext.textContent = currentPage < totalPages - 1 ? "Next questions" : "See results";
+      btnBack.hidden = currentPage === 0;
+    }
+
+    function showResults() {
+      container.hidden = true;
+      actionsEl.hidden = true;
+      pageIndicator.hidden = true;
+      resultsEl.classList.add("visible");
+      document.getElementById("hero").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetTest() {
+      currentPage = 0;
+      Object.keys(answers).forEach((k) => delete answers[k]);
+      container.hidden = false;
+      actionsEl.hidden = false;
+      pageIndicator.hidden = false;
+      resultsEl.classList.remove("visible");
+      renderQuestions();
+      document.getElementById("test").scrollIntoView({ behavior: "smooth" });
+    }
+
+    btnNext.addEventListener("click", () => {
+      if (!isPageComplete()) return;
+      if (currentPage < totalPages - 1) {
+        currentPage += 1;
+        renderQuestions();
+        window.scrollTo({ top: document.getElementById("test").offsetTop - 20, behavior: "smooth" });
+      } else {
+        showResults();
+      }
+    });
+
+    btnBack.addEventListener("click", () => {
+      if (currentPage > 0) {
+        currentPage -= 1;
+        renderQuestions();
+      }
+    });
+
+    btnRestart.addEventListener("click", resetTest);
+
+    renderQuestions();
+  </script>
 </body>
 </html>
